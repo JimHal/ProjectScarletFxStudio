@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scarlet FX Studio — Prosthetics, Wigs & Special Effects</title>
+  <meta name="description" content="Handmade prosthetics, hair pieces and special effects for film & TV productions, cosplayers and hobbyists. Custom orders welcome.">
+  <meta name="theme-color" content="#0f0d0d">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <!-- Left side -->
+      <nav class="header-side header-left" aria-label="Primary">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open categories" aria-controls="sidePanel" aria-expanded="false">
+          <span class="burger" aria-hidden="true"><span></span><span></span></span>
+        </button>
+        <a class="nav-link hide-mobile" href="#/products" data-nav="products">Products</a>
+        <a class="nav-link hide-mobile" href="#/custom" data-nav="custom">Custom Orders</a>
+      </nav>
+
+      <!-- Center logo — swap the text for <img src="images/logo.svg" alt="Scarlet FX Studio"> when your logo is ready -->
+      <a class="logo" href="#/" aria-label="Scarlet FX Studio — home">
+        <span class="logo-main">Scarlet<em>FX</em></span>
+        <span class="logo-sub">Studio</span>
+      </a>
+
+      <!-- Right side -->
+      <nav class="header-side header-right" aria-label="Account and search">
+        <a class="nav-link hide-mobile" href="#/displays" data-nav="displays">Displays</a>
+        <button class="icon-btn" id="searchBtn" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <span class="icon-label hide-mobile">Search</span>
+        </button>
+        <a class="icon-btn" href="#/profile" data-nav="profile" aria-label="My profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>
+          <span class="icon-label hide-mobile">My Profile</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= SIDE PANEL ================= -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="side-panel" id="sidePanel" aria-label="Categories" aria-hidden="true">
+    <div class="side-head">
+      <span class="eyebrow">Categories</span>
+      <button class="icon-btn" id="closePanel" aria-label="Close categories">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="side-nav" id="sideNav"><!-- filled by js/app.js from js/data.js --></nav>
+    <div class="side-foot">
+      <a href="#/about">About the studio</a>
+      <a href="#/contact">Contact</a>
+    </div>
+  </aside>
+
+  <!-- ================= SEARCH OVERLAY ================= -->
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search products" hidden>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="searchInput" type="search" placeholder="Search prosthetics, wigs, blood FX…" autocomplete="off">
+      <button class="icon-btn" id="closeSearch" aria-label="Close search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <!-- ================= PAGE CONTENT ================= -->
+  <main id="main" class="page" tabindex="-1"></main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="logo logo-small"><span class="logo-main">Scarlet<em>FX</em></span><span class="logo-sub">Studio</span></div>
+        <p class="muted">Handmade prosthetics, hair pieces & special effects.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#/products">Products</a>
+        <a href="#/custom">Custom Orders</a>
+        <a href="#/displays">Displays</a>
+        <a href="#/about">About</a>
+        <a href="#/contact">Contact</a>
+      </div>
+    </div>
+    <p class="footer-copy muted">© <span id="year"></span> Scarlet FX Studio. All pieces handmade.</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
