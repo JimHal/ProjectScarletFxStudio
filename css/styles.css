@@ -171,13 +171,15 @@ p { margin: 0; }
   letter-spacing: 0.04em;
 }
 .logo-main em { font-style: italic; color: var(--scarlet); margin-left: 3px; }
+/* Hand-drawn "Scarlet" lettering (images/scarlet-wordmark.png) */
+.logo-word { display: inline-block; height: 1.2em; width: auto; }
 .logo-sub {
-  font-size: 9px;
-  letter-spacing: 0.55em;
+  font-size: 12px;
+  letter-spacing: 0.5em;
   text-transform: uppercase;
   color: var(--muted);
-  margin-top: 5px;
-  padding-left: 0.55em; /* optical centring for the letter-spacing */
+  margin-top: 4px;
+  padding-left: 0.5em; /* optical centring for the letter-spacing */
 }
 .logo-small { align-items: flex-start; }
 .logo-small .logo-sub { padding-left: 0; }
@@ -357,6 +359,8 @@ section + section { border-top: 1px solid var(--line); }
 }
 .section-head h2 { font-size: clamp(34px, 5vw, 56px); margin-top: 10px; }
 .section-head p { max-width: 460px; }
+/* Smaller all-caps section heading (e.g. "Made for every kind of creation…") */
+.section-head h2.caps-title { font-size: 22px; text-transform: uppercase; margin-top: 0; }
 
 /* Image placeholder (until real photos are uploaded) */
 .ph {
@@ -385,20 +389,25 @@ section + section { border-top: 1px solid var(--line); }
   padding: 40px 0 70px;
   border-top: 0;
 }
-.hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(32px, 6vw, 90px); align-items: center; }
-.hero h1 { font-size: clamp(46px, 8vw, 104px); font-weight: 400; margin: 18px 0 26px; }
+.hero-grid { width: 100%; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(32px, 6vw, 90px); align-items: center; }
+.hero h1 { font-size: clamp(42px, 6.4vw, 88px); font-weight: 400; margin: 18px 0 0; }
 .hero h1 em { color: var(--scarlet); }
-.hero p.lead { font-size: clamp(16px, 1.6vw, 19px); color: var(--muted); max-width: 520px; }
-.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 38px; }
-.hero-visual { aspect-ratio: 4 / 5; }
-.hero-visual .ph { height: 100%; }
+.hero h1 .amp { font-style: normal; } /* upright "&" instead of the curly italic one */
+@media (max-width: 860px) { .br-wide { display: none; } } /* fixed line breaks only on wide screens */
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: clamp(32px, 4vw, 48px); }
+.hero-visual { position: relative; aspect-ratio: 4 / 5; width: 82%; justify-self: center; display: grid; place-items: center; }
+.hero-visual img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  /* scarlet glow that follows the outline of the illustration */
+  filter: drop-shadow(0 0 12px rgba(211, 32, 58, 0.32)) drop-shadow(0 0 34px rgba(211, 32, 58, 0.28));
+}
 
 .audience-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .audience-card { background: var(--bg); padding: clamp(28px, 3.5vw, 44px); display: flex; flex-direction: column; gap: 14px; transition: background 0.4s var(--ease); }
 .audience-card:hover { background: var(--bg-2); }
-.audience-card .num { font-family: var(--font-display); font-style: italic; color: var(--scarlet); font-size: 20px; }
-.audience-card h3 { font-size: 30px; }
-.audience-card p { color: var(--muted); font-size: 15px; }
+.audience-card h3 { font-size: 30px; color: var(--scarlet); }
+.audience-card p { color: var(--muted); font-size: 15px; margin-bottom: 10px; }
+.audience-card .text-link { margin-top: auto; } /* keeps the links lined up at the bottom of every card */
 
 .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 2vw, 24px); }
 .cat-tile { display: flex; flex-direction: column; gap: 16px; }
@@ -540,6 +549,8 @@ figure { margin: 0; }
 .contact-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
 .contact-list li { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .contact-list span:first-child { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.contact-list a { transition: color 0.3s var(--ease); }
+.contact-list a:hover { color: var(--scarlet); }
 
 /* ================= FOOTER ================= */
 
@@ -568,7 +579,7 @@ figure { margin: 0; }
 
   .hero { min-height: auto; padding-top: 28px; }
   .hero-grid, .split { grid-template-columns: 1fr; }
-  .hero-visual { aspect-ratio: 4 / 3; order: -1; }
+  .hero-visual { aspect-ratio: auto; width: 100%; height: min(50vh, 380px); order: -1; }
   .detail { grid-template-columns: 1fr 1fr; gap: 28px; }
 
   .audience-grid { grid-template-columns: 1fr; }

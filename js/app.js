@@ -56,38 +56,34 @@
         <div class="wrap hero-grid">
           <div>
             <span class="eyebrow" ${reveal(0)}>Handmade special effects</span>
-            <h1 ${reveal(1)}>Prosthetics, hair &amp; <em>effects</em> made by hand.</h1>
-            <p class="lead" ${reveal(2)}>Appliances, wigs and facial hair for film &amp; TV productions, cosplayers and makers. Every piece is made in-house, and custom work is welcome.</p>
-            <div class="hero-actions" ${reveal(3)}>
+            <h1 ${reveal(1)}>Special effects<br class="br-wide"> makeup,<br class="br-wide"> <em>prosthetics <span class="amp">&amp;</span> hair</em><br class="br-wide"> appliances.</h1>
+            <div class="hero-actions" ${reveal(2)}>
               <a class="btn btn-primary" href="#/products">Shop products <span class="arrow">→</span></a>
               <a class="btn" href="#/custom">Request a custom piece</a>
             </div>
           </div>
-          <div class="hero-visual" ${reveal(2)}>${ph("Featured work", 3)}</div>
+          <div class="hero-visual" ${reveal(2)}><img src="images/logo-figure.webp" alt="Scarlet FX Studio illustration" width="1100" height="1377"></div>
         </div>
       </section>
 
       <section>
         <div class="wrap">
           <div class="section-head" ${reveal()}>
-            <div><span class="eyebrow">Who it's for</span><h2>Made for every kind of set</h2></div>
+            <div><h2 class="caps-title">Made for every kind of creation on and off set</h2></div>
           </div>
           <div class="audience-grid" ${reveal(1)}>
             <div class="audience-card">
-              <span class="num">i.</span>
               <h3>Production companies</h3>
               <p>Film, TV, theatre and commercials. Continuity-ready duplicates, tight deadlines and pieces made to an actor's measurements.</p>
               <a class="text-link" href="#/custom">Start a production brief</a>
             </div>
             <div class="audience-card">
-              <span class="num">ii.</span>
               <h3>Cosplayers</h3>
               <p>Ears, horns, noses, wigs and full character looks. Built to be comfortable for long convention days.</p>
               <a class="text-link" href="#/products/prosthetics">Browse prosthetics</a>
             </div>
             <div class="audience-card">
-              <span class="num">iii.</span>
-              <h3>Hobby &amp; makers</h3>
+              <h3>Personal Project</h3>
               <p>Ready-to-apply pieces for Halloween, photo shoots, practice and learning the craft.</p>
               <a class="text-link" href="#/products">See everything</a>
             </div>
@@ -121,7 +117,7 @@
           <div class="steps">
             <div class="step" ${reveal(0)}><h3>Brief</h3><p>Tell me about the character, the references, the deadline and how the piece will be used.</p></div>
             <div class="step" ${reveal(1)}><h3>Quote</h3><p>You get a clear quote with materials, timeline and the number of pieces or duplicates.</p></div>
-            <div class="step" ${reveal(2)}><h3>Sculpt &amp; make</h3><p>Lifecast if needed, then sculpt, mould, cast and finish, with progress updates along the way.</p></div>
+            <div class="step" ${reveal(2)}><h3>Sculpt &amp; make</h3><p>Lifecast/Scan if needed, then sculpt, mould, cast and finish, with progress updates along the way.</p></div>
             <div class="step" ${reveal(3)}><h3>Delivery</h3><p>Pieces arrive ready to apply, with application and aftercare notes.</p></div>
           </div>
         </div>
@@ -218,17 +214,16 @@
             <div class="steps" style="grid-template-columns:1fr;">
               <div class="step"><h3>Tell me the story</h3><p>Character, references, how it's used on camera or stage, and your deadline.</p></div>
               <div class="step"><h3>Get a clear quote</h3><p>Materials, timeline and how many duplicates you need for continuity.</p></div>
-              <div class="step"><h3>Made by hand</h3><p>Lifecast, sculpt, mould, cast and paint, with updates as it comes together.</p></div>
+              <div class="step"><h3>Made by hand</h3><p>Lifecast/Scan, sculpt, mould, cast and paint, with updates as it comes together.</p></div>
             </div>
           </div>
           <div ${reveal(2)} id="customWrap">
             <form class="form" id="customForm" novalidate>
               <div class="field">
-                <label>I am a</label>
-                <div class="radio-cards">
+                <div class="radio-cards" role="radiogroup" aria-label="Type of client">
                   <label><input type="radio" name="clientType" value="production" checked><span>Production company</span></label>
                   <label><input type="radio" name="clientType" value="cosplay"><span>Cosplayer</span></label>
-                  <label><input type="radio" name="clientType" value="hobby"><span>Hobby / personal</span></label>
+                  <label><input type="radio" name="clientType" value="hobby"><span>Personal Project</span></label>
                 </div>
               </div>
               <div class="form-row">
@@ -348,9 +343,9 @@
       <section>
         <div class="wrap">
           <ul class="contact-list prose" ${reveal(1)}>
-            <li><span>Email</span><span>hello@example.com</span></li>
-            <li><span>Instagram</span><span>@scarletfxstudio</span></li>
-            <li><span>Studio</span><span>By appointment</span></li>
+            <li><span>Email</span><a href="mailto:scarletfxstudio@gmail.com">scarletfxstudio@gmail.com</a></li>
+            <li><span>Instagram</span><a href="https://www.instagram.com/scarletfxstudio/" target="_blank" rel="noopener">@scarletfxstudio</a></li>
+            <li><span>Studio</span><span>Katerini, Greece · By appointment</span></li>
           </ul>
         </div>
       </section>`;
