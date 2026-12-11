@@ -2,7 +2,8 @@
 
 Website for the owner's handmade **special effects makeup, prosthetics & hair appliances** (silicone prosthetics, scars/wounds, creature pieces, wigs, facial hair). Audiences: **production companies**, **cosplayers**, **personal projects** (Halloween, shoots, hobby). Custom orders are a core offering.
 
-- Repo: https://github.com/JimHal/ProjectScarletFxStudio (private, branch `main`, `gh` is logged in). Push only when the owner asks.
+- Repo: https://github.com/JimHal/ProjectScarletFxStudio (public, branch `main`, `gh` is logged in). Push only when the owner asks.
+- Live site: https://scarletfxstudio.com via GitHub Pages from `main` (HTTPS enforced). Every push to `main` goes live within a minute.
 - Domain: scarletfxstudio.com (bought at Papaki), set in the `CNAME` file for GitHub Pages.
 - Contact: scarletfxstudio@gmail.com · Instagram @scarletfxstudio · Studio: Katerini, Greece · By appointment.
 
@@ -32,7 +33,6 @@ Plain HTML/CSS/JS, no build step, hash-routed single page app (GitHub Pages frie
 - Backend (admin + client accounts, custom-order inbox, checkout). Forms and sign-in currently only show a success message.
 - About page text is a placeholder for the owner's story.
 - Meta description in `index.html` still uses older wording.
-- Site is private, so not on GitHub Pages yet.
 
 ## Working with the owner
 - Communicates in English (not a native speaker); prefers short, plain explanations.
