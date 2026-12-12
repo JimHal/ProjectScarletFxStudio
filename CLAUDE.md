@@ -12,7 +12,10 @@ Plain HTML/CSS/JS, no build step, hash-routed single page app (GitHub Pages frie
 - `index.html`: shell: header, side panel, search overlay, footer.
 - `css/styles.css`: all styles; colours/fonts as variables at top (`--scarlet #d3203a`, dark bg `#0f0d0d`, text `#efe9e4`; fonts Cormorant Garamond + Inter).
 - `js/data.js`: CATEGORIES, PRODUCTS (placeholders, `price: null` = "Price on request"), DISPLAYS. Real products/prices still to come from the owner.
-- `js/app.js`: router (`#/`, `#/products[/cat[/sub]]`, `#/product/:id`, `#/custom[/:id]`, `#/displays`, `#/profile`, `#/about`, `#/contact`), page views, transitions, side panel, search.
+- `js/app.js`: router (`#/`, `#/products[/cat[/sub]]`, `#/product/:id`, `#/custom[/:id]`, `#/displays`, `#/profile`, `#/reset-password`, `#/admin`, `#/about`, `#/contact`), page views, transitions, side panel, search, account + admin pages.
+- `js/config.js`: Supabase Project URL + anon/publishable key. While empty the site runs as a preview (forms/sign-in only show a message, `#/admin` is 404).
+- `js/backend.js`: `Backend` object wrapping supabase-js (loaded from jsDelivr CDN): auth (PKCE; email links use `?token_hash=…&type=…` handled by `verifyOtp`), profiles, custom requests, request photos, admin queries.
+- `supabase/schema.sql`: tables `profiles` (role client/admin) and `custom_requests` (status new/in_progress/done, private `admin_note`), private storage bucket `request-photos`, RLS + column grants. `supabase/SETUP.md`: owner's step-by-step setup (SMTP via Gmail app password, email templates, make admin).
 - `images/scarlet-wordmark.png`: hand-drawn "Scarlet" lettering (off-white, transparent), used in header and footer logo next to red italic "FX" and "STUDIO".
 - `images/logo-figure.webp`: owner's coloured illustration (no text), cut out on transparent bg, used in the home hero with a CSS `drop-shadow` scarlet glow.
 - `images/logo-full.png`: owner's original black-and-white full logo (not used yet).
@@ -30,9 +33,16 @@ Plain HTML/CSS/JS, no build step, hash-routed single page app (GitHub Pages frie
 
 ## Not done yet
 - Real products, prices and photos; product subcategories.
-- Backend (admin + client accounts, custom-order inbox, checkout). Forms and sign-in currently only show a success message.
+- Backend: accounts, client dashboard, custom-order form and admin inbox are built (2026-12-12) but **not connected** until the owner creates the Supabase project and `js/config.js` is filled in (see `supabase/SETUP.md`). Still to build: admin product/price/photo management, email notification to the owner on new requests, checkout.
 - About page text is a placeholder for the owner's story.
 - Meta description in `index.html` still uses older wording.
+
+## Backend plan (proposed 2026-12-12; owner chose to start with admin/client accounts + email auth)
+- Keep the site on GitHub Pages; add **Supabase** (free plan) for sign-in, database, photo storage and small server functions.
+- Order: 1) admin login + manage products/prices/photos from an admin page; 2) client accounts + custom-order requests with reference photos and status (new / in progress / done); 3) online payments.
+- Payments: **Stripe Checkout** (about 1.5% + €0.25 per EU card payment, no monthly fee). Cart + Pay button for ready-made products; payment links / deposits (e.g. 50%) sent from admin for custom orders. A Supabase function creates the payment and a webhook marks orders Paid.
+- Owner to do: create Supabase account (then send project details), later a Stripe account (business details, IBAN, ID); decide shipping (Greece / Europe / worldwide / pickup); ask accountant about invoices/VAT. Privacy policy (GDPR) + terms of sale needed before selling.
+- Open questions: online payments from the start or requests first? Confirm the cart + payment links approach.
 
 ## Working with the owner
 - Communicates in English (not a native speaker); prefers short, plain explanations.

@@ -47,6 +47,87 @@
 
   const reveal = (i = 0) => `class="reveal" style="--d:${i * 0.08}s"`;
 
+  /* ---------- account / request helpers ---------- */
+
+  const PIECE = { prosthetic: "Prosthetic appliance", hair: "Wig / hair piece", fx: "Blood & wound FX", full: "Full character look", other: "Something else" };
+  const CLIENT = { production: "Production company", cosplay: "Cosplayer", hobby: "Personal Project" };
+  const STATUS = { new: "New", in_progress: "In progress", done: "Done" };
+  const MIN_PASSWORD = 8;
+
+  const dateFmt = new Intl.DateTimeFormat(SITE.locale, { day: "numeric", month: "short", year: "numeric" });
+  const fmtDate = (s) => (s ? dateFmt.format(new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00` : s)) : "");
+  const statusPill = (s) => `<span class="status status-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
+  const signedIn = () => Backend.enabled && Boolean(Backend.state.user);
+  const validEmail = (v) => /^\S+@\S+\.\S+$/.test(v);
+
+  // Show an error under a form (or clear it with an empty message).
+  function formError(form, message, extraHtml = "") {
+    let box = $(".form-error", form);
+    if (!message) { box?.remove(); return; }
+    if (!box) {
+      box = document.createElement("p");
+      box.className = "form-error";
+      box.setAttribute("role", "alert");
+      $("button[type=submit]", form).before(box);
+    }
+    box.innerHTML = esc(message) + extraHtml;
+  }
+
+  // Disable a submit button while waiting for the server.
+  async function busy(button, label, task) {
+    const old = button.innerHTML;
+    button.disabled = true;
+    button.textContent = label;
+    try { return await task(); }
+    finally { if (button.isConnected) { button.disabled = false; button.innerHTML = old; } }
+  }
+
+  // Mark empty / invalid required fields; returns true when all are fine.
+  function checkRequired(form) {
+    let ok = true;
+    $$("[required]", form).forEach((el) => {
+      const valid = el.value.trim() && (el.type !== "email" || validEmail(el.value.trim()));
+      el.closest(".field").classList.toggle("invalid", !valid);
+      if (!valid) ok = false;
+    });
+    if (!ok) $(".invalid input, .invalid select, .invalid textarea", form)?.focus();
+    return ok;
+  }
+
+  // Two-tab switcher (used on the profile and admin pages).
+  function setupTabs(tabs, onShow, start = 0) {
+    const show = (i) => {
+      tabs.dataset.active = i;
+      $$(".tab", tabs).forEach((t, j) => { t.classList.toggle("active", i === j); t.setAttribute("aria-selected", i === j); });
+      onShow(i);
+    };
+    tabs.addEventListener("click", (e) => {
+      const t = e.target.closest(".tab");
+      if (t && !t.classList.contains("active")) show(+t.dataset.tab);
+    });
+    show(start);
+    return show;
+  }
+
+  /* ---------- toast messages ---------- */
+
+  let toastTimer;
+  function toast(text, kind = "ok") {
+    let el = $("#toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "toast";
+      el.className = "toast";
+      el.setAttribute("role", "status");
+      document.body.append(el);
+    }
+    el.textContent = text;
+    el.dataset.kind = kind;
+    requestAnimationFrame(() => el.classList.add("show"));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 5000);
+  }
+
   /* ---------- views ---------- */
 
   const views = {
@@ -200,6 +281,9 @@
 
     custom(productId) {
       const pre = PRODUCTS.find((p) => p.id === productId);
+      const me = signedIn() ? Backend.state : null;
+      const myName = me?.profile?.full_name || "";
+      const myEmail = me?.user?.email || "";
       return `
       <section class="page-head">
         <div class="wrap">
@@ -227,8 +311,8 @@
                 </div>
               </div>
               <div class="form-row">
-                <div class="field"><label for="cName">Name</label><input id="cName" name="name" required autocomplete="name"></div>
-                <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" required autocomplete="email"></div>
+                <div class="field"><label for="cName">Name</label><input id="cName" name="name" required autocomplete="name" maxlength="200" value="${esc(myName)}"></div>
+                <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" required autocomplete="email" maxlength="320" value="${esc(myEmail)}"></div>
               </div>
               <div class="form-row">
                 <div class="field">
@@ -246,10 +330,10 @@
               </div>
               <div class="field">
                 <label for="cMsg">Describe your project</label>
-                <textarea id="cMsg" name="message" required placeholder="Character, look, quantity, how it will be used…">${pre ? `I'm interested in a custom version of: ${esc(pre.name)}\n\n` : ""}</textarea>
+                <textarea id="cMsg" name="message" required maxlength="5000" placeholder="Character, look, quantity, how it will be used…">${pre ? `I'm interested in a custom version of: ${esc(pre.name)}\n\n` : ""}</textarea>
               </div>
               <div class="field">
-                <label for="cRefs">Reference images (optional)</label>
+                <label for="cRefs">Reference images (optional, up to 10)</label>
                 <input id="cRefs" name="refs" type="file" accept="image/*" multiple>
               </div>
               <button class="btn btn-primary" type="submit">Send request <span class="arrow">→</span></button>
@@ -288,12 +372,13 @@
     },
 
     profile() {
+      if (signedIn()) return views.account();
       return `
       <section class="page-head">
         <div class="wrap" style="text-align:center">
           <span class="eyebrow" ${reveal(0)}>Account</span>
           <h1 ${reveal(1)}>My Profile</h1>
-          <p ${reveal(2)} style="margin:0 auto">Track orders, save favourites and manage custom commissions.</p>
+          <p class="reveal center" style="--d:0.16s">Follow your custom requests and keep your details in one place.</p>
         </div>
       </section>
       <section>
@@ -307,6 +392,87 @@
             <div id="authPanel"></div>
           </div>
         </div>
+      </section>`;
+    },
+
+    // Signed-in version of #/profile
+    account() {
+      const { user, profile } = Backend.state;
+      const first = (profile?.full_name || "").trim().split(/\s+/)[0];
+      return `
+      <section class="page-head">
+        <div class="wrap account-head">
+          <div>
+            <span class="eyebrow" ${reveal(0)}>My account</span>
+            <h1 ${reveal(1)}>${first ? `Hello, ${esc(first)}` : "My Profile"}</h1>
+            <p ${reveal(2)}>${esc(user.email)}</p>
+          </div>
+          <div class="account-actions" ${reveal(2)}>
+            ${Backend.isAdmin ? `<a class="btn btn-primary" href="#/admin">Studio admin <span class="arrow">→</span></a>` : ""}
+            <button class="btn" id="signOutBtn" type="button">Sign out</button>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="wrap">
+          <div class="tabs tabs-narrow" id="accountTabs" data-active="0" role="tablist" ${reveal(2)}>
+            <button class="tab active" role="tab" data-tab="0">My requests</button>
+            <button class="tab" role="tab" data-tab="1">My details</button>
+            <span class="tab-indicator"></span>
+          </div>
+          <div id="accountPanel"></div>
+        </div>
+      </section>`;
+    },
+
+    "reset-password"() {
+      const ok = signedIn();
+      return `
+      <section class="page-head">
+        <div class="wrap" style="text-align:center">
+          <span class="eyebrow" ${reveal(0)}>Account</span>
+          <h1 ${reveal(1)}>New password</h1>
+        </div>
+      </section>
+      <section>
+        <div class="wrap">
+          <div class="auth" ${reveal(2)}>
+            ${ok ? `
+            <form class="form" id="newPassForm" novalidate>
+              <div class="field"><label for="npPass">New password</label><input id="npPass" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></div>
+              <div class="field"><label for="npPass2">Repeat new password</label><input id="npPass2" type="password" autocomplete="new-password" required></div>
+              <button class="btn btn-primary" type="submit">Save new password</button>
+              <p class="form-note">At least ${MIN_PASSWORD} characters.</p>
+            </form>` : `
+            <div class="success">
+              <h3>Link expired.</h3>
+              <p>This password link has expired or was already used. You can ask for a new one from the sign-in page.</p>
+              <a class="btn" href="#/profile" style="margin-top:22px">Go to sign in</a>
+            </div>`}
+          </div>
+        </div>
+      </section>`;
+    },
+
+    admin() {
+      if (!Backend.enabled) return views.notFound();
+      if (!Backend.state.user) { toast("Please sign in first."); return redirect("#/profile"); }
+      if (!Backend.isAdmin) return views.notFound();
+      return `
+      <section class="page-head">
+        <div class="wrap">
+          <span class="eyebrow" ${reveal(0)}>Studio admin</span>
+          <h1 ${reveal(1)}>Admin</h1>
+          <p ${reveal(2)}>Custom order requests and client accounts.</p>
+          <div class="tabs tabs-narrow admin-tabs" id="adminTabs" data-active="0" role="tablist" ${reveal(3)}>
+            <button class="tab active" role="tab" data-tab="0">Requests</button>
+            <button class="tab" role="tab" data-tab="1">Clients</button>
+            <span class="tab-indicator"></span>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="wrap" id="adminPanel"></div>
       </section>`;
     },
 
@@ -367,23 +533,51 @@
   /* ---------- after-render behaviour per view ---------- */
 
   const mounts = {
-    custom() {
+    custom(productId) {
       const form = $("#customForm");
-      form.addEventListener("submit", (e) => {
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        let ok = true;
-        $$("[required]", form).forEach((el) => {
-          const valid = el.value.trim() && (el.type !== "email" || /^\S+@\S+\.\S+$/.test(el.value));
-          el.closest(".field").classList.toggle("invalid", !valid);
-          if (!valid) ok = false;
-        });
-        if (!ok) { $(".invalid input, .invalid select, .invalid textarea", form)?.focus(); return; }
-        // TODO (backend): send the form data to the server / email service here.
+        formError(form, "");
+        if (!checkRequired(form)) return;
+
+        if (!Backend.enabled) {
+          $("#customWrap").innerHTML = `
+            <div class="success">
+              <h3>Thank you.</h3>
+              <p>Your request has been noted. I'll get back to you within 1–2 working days.</p>
+              <p class="form-note" style="margin-top:14px">(Preview only: the form isn't connected to the backend yet.)</p>
+            </div>`;
+          return;
+        }
+
+        const files = [...$("#cRefs", form).files];
+        const photoProblem = Backend.checkPhotos(files);
+        if (photoProblem) { formError(form, photoProblem); return; }
+
+        const f = new FormData(form);
+        const fields = {
+          client_type: f.get("clientType"),
+          name: f.get("name").trim(),
+          email: f.get("email").trim(),
+          piece_type: f.get("type"),
+          needed_by: f.get("deadline") || null,
+          message: f.get("message").trim(),
+          product_id: PRODUCTS.some((p) => p.id === productId) ? productId : null,
+        };
+        try {
+          await busy($("button[type=submit]", form), files.length ? "Uploading photos…" : "Sending…",
+            () => Backend.submitRequest(fields, files));
+        } catch (err) {
+          formError(form, `Your request could not be sent. ${err.message}`);
+          return;
+        }
         $("#customWrap").innerHTML = `
           <div class="success">
             <h3>Thank you.</h3>
-            <p>Your request has been noted. I'll get back to you within 1–2 working days.</p>
-            <p class="form-note" style="margin-top:14px">(Preview only: the form isn't connected to the backend yet.)</p>
+            <p>Your request has been sent. I'll get back to you by email within 1–2 working days.</p>
+            ${signedIn()
+              ? `<a class="btn" href="#/profile" style="margin-top:22px">See my requests</a>`
+              : `<p class="form-note" style="margin-top:14px">Tip: <a class="text-link" href="#/profile">create an account</a> to follow your next requests online.</p>`}
           </div>`;
       });
       $$("[required]", form).forEach((el) =>
@@ -412,39 +606,396 @@
     },
 
     profile() {
+      if (signedIn()) return mountAccount();
       const tabs = $("#authTabs");
       const panel = $("#authPanel");
       const forms = [
-        `<form class="form tab-panel" data-auth>
-           <div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required></div>
-           <div class="field"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" required></div>
+        `<form class="form tab-panel" id="signInForm" novalidate>
+           <div class="field"><label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="email" required></div>
+           <div class="field"><label for="aPass">Password</label><input id="aPass" name="password" type="password" autocomplete="current-password" required></div>
            <button class="btn btn-primary" type="submit">Sign in</button>
-           <a class="form-note" href="#/profile">Forgot your password?</a>
+           <button class="form-note link-btn" type="button" id="forgotBtn">Forgot your password?</button>
          </form>`,
-        `<form class="form tab-panel" data-auth>
-           <div class="field"><label for="rName">Full name</label><input id="rName" autocomplete="name" required></div>
-           <div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" autocomplete="email" required></div>
-           <div class="field"><label for="rPass">Password</label><input id="rPass" type="password" autocomplete="new-password" required></div>
+        `<form class="form tab-panel" id="signUpForm" novalidate>
+           <div class="field"><label for="rName">Full name</label><input id="rName" name="name" autocomplete="name" maxlength="200" required></div>
+           <div class="field"><label for="rEmail">Email</label><input id="rEmail" name="email" type="email" autocomplete="email" required></div>
+           <div class="field"><label for="rPass">Password</label><input id="rPass" name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></div>
            <button class="btn btn-primary" type="submit">Create account</button>
+           <p class="form-note">At least ${MIN_PASSWORD} characters. We'll send you an email to confirm your address.</p>
          </form>`,
       ];
-      const show = (i) => {
-        tabs.dataset.active = i;
-        $$(".tab", tabs).forEach((t, j) => t.classList.toggle("active", i === j));
-        panel.innerHTML = forms[i];
-        $("[data-auth]", panel).addEventListener("submit", (e) => {
-          e.preventDefault();
-          // TODO (backend): authenticate / register here.
-          panel.innerHTML = `<div class="success"><h3>Almost there.</h3><p>Accounts are launching soon, along with order tracking and saved favourites.</p></div>`;
+
+      // "Check your email" box with a button to send the email again.
+      const checkEmail = (email, title, text, resend) => {
+        panel.innerHTML = `
+          <div class="success">
+            <h3>${esc(title)}</h3>
+            <p>${text}</p>
+            <p class="form-note" style="margin-top:14px">Can't find it? Check your spam folder.</p>
+            ${resend ? `<button class="btn" type="button" id="resendBtn" style="margin-top:22px">Send the email again</button>` : ""}
+            <button class="form-note link-btn" type="button" id="backToSignIn" style="display:block;margin:18px auto 0">Back to sign in</button>
+          </div>`;
+        $("#backToSignIn").addEventListener("click", () => show(0));
+        $("#resendBtn")?.addEventListener("click", async (e) => {
+          try {
+            await busy(e.currentTarget, "Sending…", () => Backend.resendConfirmation(email));
+            toast("Email sent again.");
+          } catch (err) { toast(err.message, "error"); }
         });
       };
-      tabs.addEventListener("click", (e) => {
-        const t = e.target.closest(".tab");
-        if (t && !t.classList.contains("active")) show(+t.dataset.tab);
-      });
-      show(0);
+
+      const wire = (i) => {
+        const form = $("form", panel);
+        $$("[required]", form).forEach((el) =>
+          el.addEventListener("input", () => el.closest(".field").classList.remove("invalid")));
+
+        if (!Backend.enabled) {
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            panel.innerHTML = `<div class="success"><h3>Almost there.</h3><p>Accounts are launching soon, along with order tracking and saved favourites.</p></div>`;
+          });
+          $("#forgotBtn")?.remove();
+          return;
+        }
+
+        if (i === 0) {
+          $("#forgotBtn").addEventListener("click", () => showReset($("#aEmail").value.trim()));
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            formError(form, "");
+            if (!checkRequired(form)) return;
+            const email = form.email.value.trim();
+            try {
+              await busy($("button[type=submit]", form), "Signing in…",
+                () => Backend.signIn({ email, password: form.password.value }));
+              // The page switches to the account view by itself (Backend.onChange).
+            } catch (err) {
+              const unconfirmed = /confirm your email/i.test(err.message);
+              formError(form, err.message, unconfirmed ? ` <button class="link-btn" type="button" id="resendInline">Send the confirmation email again</button>` : "");
+              $("#resendInline")?.addEventListener("click", async (ev) => {
+                try {
+                  await busy(ev.currentTarget, "Sending…", () => Backend.resendConfirmation(email));
+                  checkEmail(email, "Check your email.", `We've sent a new confirmation link to <strong>${esc(email)}</strong>.`, true);
+                } catch (e2) { formError(form, e2.message); }
+              });
+            }
+          });
+        } else {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            formError(form, "");
+            if (!checkRequired(form)) return;
+            const name = form.name.value.trim();
+            const email = form.email.value.trim();
+            const password = form.password.value;
+            if (password.length < MIN_PASSWORD) {
+              form.password.closest(".field").classList.add("invalid");
+              formError(form, `The password must be at least ${MIN_PASSWORD} characters.`);
+              return;
+            }
+            try {
+              const { needsConfirm } = await busy($("button[type=submit]", form), "Creating account…",
+                () => Backend.signUp({ name, email, password }));
+              if (needsConfirm) {
+                checkEmail(email, "Check your email.",
+                  `We've sent a confirmation link to <strong>${esc(email)}</strong>. Open it to activate your account.`, true);
+              }
+            } catch (err) { formError(form, err.message); }
+          });
+        }
+      };
+
+      const showReset = (email = "") => {
+        tabs.dataset.active = 0;
+        panel.innerHTML = `
+          <form class="form tab-panel" id="resetForm" novalidate>
+            <p class="muted">Enter your email and we'll send you a link to choose a new password.</p>
+            <div class="field"><label for="fEmail">Email</label><input id="fEmail" name="email" type="email" autocomplete="email" required value="${esc(email)}"></div>
+            <button class="btn btn-primary" type="submit">Send reset link</button>
+            <button class="form-note link-btn" type="button" id="backToSignIn">Back to sign in</button>
+          </form>`;
+        const form = $("#resetForm");
+        $("#backToSignIn").addEventListener("click", () => show(0));
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          formError(form, "");
+          if (!checkRequired(form)) return;
+          const addr = form.email.value.trim();
+          try {
+            await busy($("button[type=submit]", form), "Sending…", () => Backend.sendPasswordReset(addr));
+            checkEmail(addr, "Check your email.",
+              `If an account exists for <strong>${esc(addr)}</strong>, you'll get a link to choose a new password.`, false);
+          } catch (err) { formError(form, err.message); }
+        });
+        $("#fEmail").focus();
+      };
+
+      const show = setupTabs(tabs, (i) => { panel.innerHTML = forms[i]; wire(i); });
     },
+
+    "reset-password"() {
+      const form = $("#newPassForm");
+      if (!form) return;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        formError(form, "");
+        if (!checkRequired(form)) return;
+        const pass = form.npPass.value;
+        if (pass.length < MIN_PASSWORD) { formError(form, `The password must be at least ${MIN_PASSWORD} characters.`); return; }
+        if (pass !== form.npPass2.value) { formError(form, "The two passwords don't match."); return; }
+        try {
+          await busy($("button[type=submit]", form), "Saving…", () => Backend.updatePassword(pass));
+          toast("Your new password is saved.");
+          location.hash = "#/profile";
+        } catch (err) { formError(form, err.message); }
+      });
+    },
+
+    admin() { mountAdmin(); },
   };
+
+  /* ---------- signed-in account page ---------- */
+
+  function mountAccount() {
+    const panel = $("#accountPanel");
+    $("#signOutBtn").addEventListener("click", async (e) => {
+      await busy(e.currentTarget, "Signing out…", () => Backend.signOut());
+      toast("You're signed out.");
+    });
+
+    const requestsTab = async () => {
+      panel.innerHTML = `<p class="muted loading">Loading your requests…</p>`;
+      let list;
+      try { list = await Backend.myRequests(); }
+      catch (err) { panel.innerHTML = `<p class="form-error">${esc(err.message)}</p>`; return; }
+      if (!panel.isConnected || $("#accountTabs").dataset.active !== "0") return;
+      panel.innerHTML = `
+        <div class="tab-panel">
+          <div class="panel-bar">
+            <p class="muted">${list.length ? `${list.length} request${list.length === 1 ? "" : "s"}` : ""}</p>
+            <a class="btn" href="#/custom">New custom request</a>
+          </div>
+          ${list.length ? `<div class="req-list">${list.map((r, i) => `
+            <article class="req-card" style="--d:${Math.min(i, 8) * 0.05}s">
+              <div class="req-top">
+                <h3>${esc(PIECE[r.piece_type] || r.piece_type)}</h3>
+                ${statusPill(r.status)}
+              </div>
+              <p class="req-meta">Sent ${fmtDate(r.created_at)}${r.needed_by ? ` · Needed by ${fmtDate(r.needed_by)}` : ""}${r.photos?.length ? ` · ${r.photos.length} photo${r.photos.length === 1 ? "" : "s"}` : ""}</p>
+              <p class="req-msg">${esc(r.message)}</p>
+            </article>`).join("")}</div>`
+          : `<p class="empty">You haven't sent any custom requests yet.</p>`}
+        </div>`;
+    };
+
+    const detailsTab = () => {
+      const { user, profile } = Backend.state;
+      panel.innerHTML = `
+        <div class="tab-panel details-grid">
+          <form class="form" id="detailsForm" novalidate>
+            <h3 class="form-title">Your details</h3>
+            <div class="field"><label for="dName">Full name</label><input id="dName" name="full_name" autocomplete="name" maxlength="200" required value="${esc(profile?.full_name)}"></div>
+            <div class="field"><label for="dPhone">Phone (optional)</label><input id="dPhone" name="phone" type="tel" autocomplete="tel" maxlength="50" value="${esc(profile?.phone)}"></div>
+            <div class="field"><label for="dEmail">Email</label><input id="dEmail" type="email" value="${esc(user.email)}" disabled></div>
+            <button class="btn btn-primary" type="submit">Save details</button>
+          </form>
+          <form class="form" id="passForm" novalidate>
+            <h3 class="form-title">Change password</h3>
+            <div class="field"><label for="pNew">New password</label><input id="pNew" name="pNew" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></div>
+            <div class="field"><label for="pNew2">Repeat new password</label><input id="pNew2" name="pNew2" type="password" autocomplete="new-password" required></div>
+            <button class="btn" type="submit">Change password</button>
+          </form>
+        </div>`;
+
+      const details = $("#detailsForm");
+      details.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        formError(details, "");
+        if (!checkRequired(details)) return;
+        try {
+          await busy($("button[type=submit]", details), "Saving…", () =>
+            Backend.updateProfile({ full_name: details.full_name.value.trim(), phone: details.phone.value.trim() }));
+          toast("Your details are saved.");
+        } catch (err) { formError(details, err.message); }
+      });
+
+      const pass = $("#passForm");
+      pass.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        formError(pass, "");
+        if (!checkRequired(pass)) return;
+        if (pass.pNew.value.length < MIN_PASSWORD) { formError(pass, `The password must be at least ${MIN_PASSWORD} characters.`); return; }
+        if (pass.pNew.value !== pass.pNew2.value) { formError(pass, "The two passwords don't match."); return; }
+        try {
+          await busy($("button[type=submit]", pass), "Saving…", () => Backend.updatePassword(pass.pNew.value));
+          pass.reset();
+          toast("Your new password is saved.");
+        } catch (err) { formError(pass, err.message); }
+      });
+    };
+
+    setupTabs($("#accountTabs"), (i) => (i === 0 ? requestsTab() : detailsTab()));
+  }
+
+  /* ---------- admin page ---------- */
+
+  function mountAdmin() {
+    const panel = $("#adminPanel");
+    const tabs = $("#adminTabs");
+    let requests = null;
+    let clients = null;
+    let filter = "new";
+
+    const load = async (force) => {
+      if (requests && !force) return;
+      [requests, clients] = await Promise.all([Backend.allRequests(), Backend.allClients()]);
+    };
+
+    const withData = async (draw, force = false) => {
+      if (!requests || force) panel.innerHTML = `<p class="muted loading">Loading…</p>`;
+      try { await load(force); }
+      catch (err) { panel.innerHTML = `<p class="form-error">${esc(err.message)}</p>`; return; }
+      if (panel.isConnected) draw();
+    };
+
+    const clientName = (id) => clients?.find((c) => c.id === id);
+
+    const drawRequests = () => {
+      const counts = { all: requests.length };
+      Object.keys(STATUS).forEach((s) => (counts[s] = requests.filter((r) => r.status === s).length));
+      const list = filter === "all" ? requests : requests.filter((r) => r.status === filter);
+      panel.innerHTML = `
+        <div class="tab-panel">
+          <div class="panel-bar">
+            <div class="chips" id="reqFilter">
+              ${[...Object.keys(STATUS), "all"].map((s) => `
+                <button class="chip ${filter === s ? "active" : ""}" data-filter="${s}">${s === "all" ? "All" : STATUS[s]} · ${counts[s]}</button>`).join("")}
+            </div>
+            <button class="btn" type="button" id="refreshBtn">Refresh</button>
+          </div>
+          ${list.length ? `<div class="req-list">${list.map((r, i) => {
+            const acct = r.user_id ? clientName(r.user_id) : null;
+            const product = r.product_id ? PRODUCTS.find((p) => p.id === r.product_id) : null;
+            return `
+            <details class="req-card admin-req" data-id="${esc(r.id)}" style="--d:${Math.min(i, 8) * 0.05}s">
+              <summary>
+                <div class="req-top">
+                  <h3>${esc(r.name)}</h3>
+                  ${statusPill(r.status)}
+                </div>
+                <p class="req-meta">${esc(PIECE[r.piece_type] || r.piece_type)} · ${esc(CLIENT[r.client_type] || r.client_type)} · ${fmtDate(r.created_at)}${r.photos?.length ? ` · ${r.photos.length} photo${r.photos.length === 1 ? "" : "s"}` : ""}</p>
+              </summary>
+              <div class="req-body">
+                <dl class="req-facts">
+                  <div><dt>Email</dt><dd><a class="plain-link" href="mailto:${esc(r.email)}">${esc(r.email)}</a></dd></div>
+                  <div><dt>Account</dt><dd>${acct ? esc(acct.full_name || acct.email) : r.user_id ? "Client account" : "Guest (no account)"}</dd></div>
+                  <div><dt>Needed by</dt><dd>${r.needed_by ? fmtDate(r.needed_by) : "Not given"}</dd></div>
+                  ${r.product_id ? `<div><dt>Product</dt><dd>${product ? `<a class="plain-link" href="#/product/${esc(product.id)}">${esc(product.name)}</a>` : esc(r.product_id)}</dd></div>` : ""}
+                </dl>
+                <p class="req-msg full">${esc(r.message)}</p>
+                ${r.photos?.length ? `<div class="thumbs" data-photos><p class="muted">Loading photos…</p></div>` : ""}
+                <form class="form req-edit" novalidate>
+                  <div class="form-row">
+                    <div class="field">
+                      <label>Status</label>
+                      <select name="status">${Object.entries(STATUS).map(([v, t]) => `<option value="${v}" ${r.status === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+                    </div>
+                    <div class="field"><label>Last updated</label><p class="static">${fmtDate(r.updated_at)}</p></div>
+                  </div>
+                  <div class="field">
+                    <label>Private note (only you see this)</label>
+                    <textarea name="admin_note" maxlength="5000" rows="3" placeholder="Quote, materials, next steps…">${esc(r.admin_note)}</textarea>
+                  </div>
+                  <div class="req-actions">
+                    <button class="btn btn-primary" type="submit">Save</button>
+                    <button class="btn btn-danger" type="button" data-delete>Delete request</button>
+                  </div>
+                </form>
+              </div>
+            </details>`;
+          }).join("")}</div>`
+          : `<p class="empty">No ${filter === "all" ? "" : `${STATUS[filter].toLowerCase()} `}requests.</p>`}
+        </div>`;
+    };
+
+    panel.addEventListener("click", async (e) => {
+      const chip = e.target.closest("[data-filter]");
+      if (chip) { filter = chip.dataset.filter; drawRequests(); return; }
+
+      if (e.target.closest("#refreshBtn")) {
+        await busy(e.target.closest("#refreshBtn"), "Loading…", () => withData(+tabs.dataset.active ? drawClients : drawRequests, true));
+        return;
+      }
+
+      const del = e.target.closest("[data-delete]");
+      if (del) {
+        const card = del.closest("[data-id]");
+        const r = requests.find((x) => x.id === card.dataset.id);
+        if (!confirm(`Delete the request from ${r.name}? This also deletes its photos and cannot be undone.`)) return;
+        try {
+          await busy(del, "Deleting…", () => Backend.deleteRequest(r));
+          requests = requests.filter((x) => x !== r);
+          drawRequests();
+          toast("Request deleted.");
+        } catch (err) { toast(err.message, "error"); }
+      }
+    });
+
+    // Load photos the first time a request is opened.
+    panel.addEventListener("toggle", async (e) => {
+      const card = e.target;
+      if (!card.matches?.("details[data-id]") || !card.open) return;
+      const box = $("[data-photos]", card);
+      if (!box || box.dataset.loaded) return;
+      box.dataset.loaded = "1";
+      const r = requests.find((x) => x.id === card.dataset.id);
+      try {
+        const urls = await Backend.photoUrls(r.photos);
+        box.innerHTML = urls.map((u, i) =>
+          `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open photo ${i + 1}"><img src="${esc(u)}" alt="Reference photo ${i + 1}" loading="lazy"></a>`).join("")
+          || `<p class="muted">Photos not found.</p>`;
+      } catch (err) { box.innerHTML = `<p class="form-error">${esc(err.message)}</p>`; }
+    }, true);
+
+    panel.addEventListener("submit", async (e) => {
+      const form = e.target.closest(".req-edit");
+      if (!form) return;
+      e.preventDefault();
+      const card = form.closest("[data-id]");
+      const r = requests.find((x) => x.id === card.dataset.id);
+      const changes = { status: form.status.value, admin_note: form.admin_note.value.trim() };
+      try {
+        await busy($("button[type=submit]", form), "Saving…", () => Backend.updateRequest(r.id, changes));
+        Object.assign(r, changes, { updated_at: new Date().toISOString() });
+        $(".status", card).outerHTML = statusPill(r.status);
+        $(".static", card).textContent = fmtDate(r.updated_at);
+        toast("Saved.");
+      } catch (err) { toast(err.message, "error"); }
+    });
+
+    const drawClients = () => {
+      const count = (id) => requests.filter((r) => r.user_id === id).length;
+      panel.innerHTML = `
+        <div class="tab-panel">
+          <div class="panel-bar">
+            <p class="muted">${clients.length} account${clients.length === 1 ? "" : "s"}</p>
+            <button class="btn" type="button" id="refreshBtn">Refresh</button>
+          </div>
+          ${clients.length ? `<div class="client-list">
+            <div class="client-row client-head"><span>Name</span><span>Phone</span><span>Joined</span><span>Requests</span></div>
+            ${clients.map((c) => `
+              <div class="client-row">
+                <span><strong>${esc(c.full_name || "—")}</strong>${c.role === "admin" ? ` <span class="status status-done">Admin</span>` : ""}<a class="plain-link muted" href="mailto:${esc(c.email)}">${esc(c.email)}</a></span>
+                <span>${c.phone ? `<a class="plain-link" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : `<span class="muted">—</span>`}</span>
+                <span>${fmtDate(c.created_at)}</span>
+                <span>${count(c.id)}</span>
+              </div>`).join("")}
+          </div>` : `<p class="empty">No accounts yet.</p>`}
+        </div>`;
+    };
+
+    setupTabs(tabs, (i) => withData(i === 0 ? drawRequests : drawClients));
+  }
 
   /* ---------- router ---------- */
 
@@ -454,7 +1005,7 @@
   function resolve() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
     const [name = "home", ...args] = parts;
-    const view = views[name] && name !== "notFound" ? name : "notFound";
+    const view = views[name] && !["notFound", "account"].includes(name) ? name : "notFound";
     return { name: view, args };
   }
 
@@ -463,6 +1014,12 @@
 
   async function render() {
     const id = ++navId;
+    if (firstRender) {
+      await Backend.ready;
+      const go = Backend.takeRedirect();
+      if (go && go !== location.hash) { location.replace(go); return; }
+    }
+    if (id !== navId) return;
     const { name, args } = resolve();
     redirectTo = null;
     const html = views[name](...args);
@@ -499,20 +1056,31 @@
 
     if (!firstRender) main.focus({ preventScroll: true });
     firstRender = false;
+
+    const notice = Backend.takeNotice();
+    if (notice) toast(notice.text, notice.kind);
   }
+
+  // Signed in / out (or opened a password link): update the pages that depend on it.
+  Backend.onChange(() => {
+    if (firstRender) return;
+    const go = Backend.takeRedirect();
+    if (go && go !== location.hash) { location.hash = go; return; }
+    if (["profile", "admin", "custom", "reset-password"].includes(resolve().name)) render();
+  });
 
   function titleFor(name, args) {
     const base = "Scarlet FX Studio";
     if (name === "product") { const p = PRODUCTS.find((x) => x.id === args[0]); return p ? `${p.name} — ${base}` : base; }
     if (name === "products") { const c = catBySlug(args[0]); return `${c ? c.name : "All Products"} — ${base}`; }
-    const titles = { custom: "Custom Orders", displays: "Displays", profile: "My Profile", about: "About", contact: "Contact", notFound: "Not found" };
+    const titles = { custom: "Custom Orders", displays: "Displays", profile: "My Profile", "reset-password": "New password", admin: "Admin", about: "About", contact: "Contact", notFound: "Not found" };
     return titles[name] ? `${titles[name]} — ${base}` : `${base} — Prosthetics, Wigs & Special Effects`;
   }
 
   function updateActive(name, args) {
     $$("[data-nav]").forEach((el) => {
       const nav = el.dataset.nav;
-      const on = nav === name || (nav === "products" && name === "product");
+      const on = nav === name || (nav === "products" && name === "product") || (nav === "profile" && name === "admin");
       el.classList.toggle("active", on);
       if (on) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
     });
