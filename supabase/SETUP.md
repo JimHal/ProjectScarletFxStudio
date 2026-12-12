@@ -71,3 +71,13 @@ Keep **Confirm email** turned on.
    update public.profiles set role = 'admin' where email = 'scarletfxstudio@gmail.com';
    ```
 3. Sign out and in again. On **My Profile** you'll now see the **Studio admin** button.
+
+## 9. Email to the studio for each new request
+1. **Edge Functions → Secrets**: add `GMAIL_APP_PASSWORD` (the Google app password) and
+   `NOTIFY_SECRET` (a long random text; keep it private).
+2. **Edge Functions → Deploy a new function → Via Editor**. Name: `notify-new-request`.
+   Paste `supabase/functions/notify-new-request/index.ts` and click **Deploy**.
+   Then open the function → **Details** and turn **Verify JWT** OFF → Save.
+3. **SQL Editor**: store the same secret once:
+   `select vault.create_secret('<the NOTIFY_SECRET text>', 'notify_secret');`
+   Then run everything in `supabase/notify.sql`.
