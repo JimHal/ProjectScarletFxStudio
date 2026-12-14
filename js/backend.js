@@ -204,6 +204,65 @@ const Backend = (() => {
   const allClients = async () =>
     unwrap(await sb.from("profiles").select("*").order("created_at", { ascending: false }));
 
+  /* ---------- products (shop + admin) ---------- */
+
+  const PRODUCT_BUCKET = "product-photos";
+  const MAX_PRODUCT_PHOTOS = 12;
+  const productPhotoUrl = (path) => sb.storage.from(PRODUCT_BUCKET).getPublicUrl(path).data.publicUrl;
+
+  // Same shape as the products in js/data.js, plus `images` (all photo URLs).
+  function toProduct(row) {
+    const images = (row.photos || []).map(productPhotoUrl);
+    return { ...row, price: row.price == null ? null : Number(row.price), image: images[0] || "", images };
+  }
+
+  const shopProducts = async () =>
+    unwrap(await sb.from("products").select("*").eq("published", true)
+      .order("created_at", { ascending: false })).map(toProduct);
+
+  const allProducts = async () =>
+    unwrap(await sb.from("products").select("*").order("created_at", { ascending: false })).map(toProduct);
+
+  // Make big photos smaller before upload (max 1800 px, WebP or JPEG).
+  async function shrinkImage(file, max = 1800) {
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      bmp.close?.();
+      const toBlob = (type, q) => new Promise((res) => canvas.toBlob(res, type, q));
+      let blob = await toBlob("image/webp", 0.86);
+      if (!blob || blob.type !== "image/webp") blob = await toBlob("image/jpeg", 0.88);
+      return blob && blob.size < file.size ? blob : file;
+    } catch { return file; }
+  }
+
+  async function uploadProductPhoto(productId, file, n) {
+    const blob = await shrinkImage(file);
+    const ext = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif" }[blob.type] || "jpg";
+    const path = `${productId}/${Date.now()}-${n}.${ext}`;
+    unwrap(await sb.storage.from(PRODUCT_BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg" }));
+    return path;
+  }
+
+  async function removeProductPhotos(paths) {
+    if (paths?.length) await sb.storage.from(PRODUCT_BUCKET).remove(paths);
+  }
+
+  const insertProduct = async (row) => unwrap(await sb.from("products").insert(row));
+
+  const updateProduct = async (id, changes) =>
+    unwrap(await sb.from("products").update(changes).eq("id", id));
+
+  async function deleteProduct(product) {
+    unwrap(await sb.from("products").delete().eq("id", product.id));
+    await removeProductPhotos(product.photos);
+  }
+
   return {
     enabled, ready, state,
     get isAdmin() { return state.profile?.role === "admin"; },
@@ -214,5 +273,7 @@ const Backend = (() => {
     signUp, signIn, resendConfirmation, sendPasswordReset, updatePassword, signOut, updateProfile,
     submitRequest, myRequests,
     allRequests, updateRequest, deleteRequest, photoUrls, allClients,
+    MAX_PRODUCT_PHOTOS, shopProducts, allProducts, uploadProductPhoto, removeProductPhotos,
+    insertProduct, updateProduct, deleteProduct,
   };
 })();

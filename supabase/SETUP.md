@@ -82,3 +82,12 @@ Keep **Confirm email** turned on.
 3. **SQL Editor**: store the same secret once:
    `select vault.create_secret('<the NOTIFY_SECRET text>', 'notify_secret');`
    Then run everything in `supabase/notify.sql`.
+
+## 10. Products (admin page → Products)
+1. **SQL Editor** → New query → paste everything from `supabase/products.sql` → **Run**.
+   This creates the products list and a public photo folder, and adds the 8 example
+   products the site showed before, so you can edit or delete them.
+2. On the website go to **My Profile → Studio admin → Products**. There you can add,
+   edit, hide ("Show on the website" off) and delete products, set prices (empty =
+   "Price on request") and upload photos (they are made smaller automatically; the first
+   photo is the main one).

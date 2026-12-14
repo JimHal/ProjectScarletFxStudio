@@ -94,10 +94,11 @@
     return ok;
   }
 
-  // Two-tab switcher (used on the profile and admin pages).
+  // Tab switcher (used on the profile and admin pages).
   function setupTabs(tabs, onShow, start = 0) {
     const show = (i) => {
       tabs.dataset.active = i;
+      tabs.style.setProperty("--i", i);
       $$(".tab", tabs).forEach((t, j) => { t.classList.toggle("active", i === j); t.setAttribute("aria-selected", i === j); });
       onShow(i);
     };
@@ -252,7 +253,13 @@
         <div class="wrap">
           <a class="text-link back-link" href="#/products/${esc(p.category)}">← ${esc(cat?.name || "Products")}</a>
           <div class="detail">
-            <div class="detail-visual" ${reveal(0)}>${ph(cat?.short || "", 3, p.image, p.name)}</div>
+            <div class="detail-visual" ${reveal(0)}>
+              ${ph(cat?.short || "", 3, p.image, p.name)}
+              ${p.images?.length > 1 ? `
+              <div class="detail-thumbs" id="detailThumbs">
+                ${p.images.map((u, i) => `<button type="button" class="${i ? "" : "active"}" data-src="${esc(u)}" aria-label="Show photo ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}
+              </div>` : ""}
+            </div>
             <div class="detail-info" ${reveal(1)}>
               <span class="eyebrow">${esc(cat?.name || "")}</span>
               <h1>${esc(p.name)}</h1>
@@ -463,10 +470,11 @@
         <div class="wrap">
           <span class="eyebrow" ${reveal(0)}>Studio admin</span>
           <h1 ${reveal(1)}>Admin</h1>
-          <p ${reveal(2)}>Custom order requests and client accounts.</p>
-          <div class="tabs tabs-narrow admin-tabs" id="adminTabs" data-active="0" role="tablist" ${reveal(3)}>
+          <p ${reveal(2)}>Custom order requests, products and client accounts.</p>
+          <div class="tabs tabs-narrow tabs-3 admin-tabs" id="adminTabs" data-active="0" role="tablist" ${reveal(3)}>
             <button class="tab active" role="tab" data-tab="0">Requests</button>
-            <button class="tab" role="tab" data-tab="1">Clients</button>
+            <button class="tab" role="tab" data-tab="1">Products</button>
+            <button class="tab" role="tab" data-tab="2">Clients</button>
             <span class="tab-indicator"></span>
           </div>
         </div>
@@ -533,6 +541,16 @@
   /* ---------- after-render behaviour per view ---------- */
 
   const mounts = {
+    product() {
+      const thumbs = $("#detailThumbs");
+      thumbs?.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-src]");
+        if (!b) return;
+        $(".detail-visual .ph img").src = b.dataset.src;
+        $$("button", thumbs).forEach((x) => x.classList.toggle("active", x === b));
+      });
+    },
+
     custom(productId) {
       const form = $("#customForm");
       form.addEventListener("submit", async (e) => {
@@ -844,11 +862,14 @@
     const tabs = $("#adminTabs");
     let requests = null;
     let clients = null;
+    let products = null;   // an Error if the products table isn't set up yet
     let filter = "new";
 
     const load = async (force) => {
       if (requests && !force) return;
-      [requests, clients] = await Promise.all([Backend.allRequests(), Backend.allClients()]);
+      [requests, clients, products] = await Promise.all([
+        Backend.allRequests(), Backend.allClients(), Backend.allProducts().catch((err) => err),
+      ]);
     };
 
     const withData = async (draw, force = false) => {
@@ -923,9 +944,11 @@
       if (chip) { filter = chip.dataset.filter; drawRequests(); return; }
 
       if (e.target.closest("#refreshBtn")) {
-        await busy(e.target.closest("#refreshBtn"), "Loading…", () => withData(+tabs.dataset.active ? drawClients : drawRequests, true));
+        await busy(e.target.closest("#refreshBtn"), "Loading…", () => withData(draws[+tabs.dataset.active], true));
         return;
       }
+
+      if (e.target.closest("[data-product-ui]")) { productClick(e); return; }
 
       const del = e.target.closest("[data-delete]");
       if (del) {
@@ -958,6 +981,7 @@
     }, true);
 
     panel.addEventListener("submit", async (e) => {
+      if (e.target.closest(".prod-form")) { e.preventDefault(); saveProduct(e.target.closest(".prod-form")); return; }
       const form = e.target.closest(".req-edit");
       if (!form) return;
       e.preventDefault();
@@ -994,7 +1018,229 @@
         </div>`;
     };
 
-    setupTabs(tabs, (i) => withData(i === 0 ? drawRequests : drawClients));
+    /* ----- products tab ----- */
+
+    const AUDIENCE = ["Production", "Cosplay", "Personal Project"];
+    let photoState = {};   // per form: { items: [{ path, url } | { file, url }], removed: [paths] }
+    let showNew = false;
+
+    const productMeta = (p) => `${esc(catBySlug(p.category)?.short || p.category)} · ${priceText(p.price)}${p.photos?.length ? ` · ${p.photos.length} photo${p.photos.length === 1 ? "" : "s"}` : " · no photos"}`;
+
+    const productForm = (p, key) => `
+      <form class="form req-edit prod-form" data-key="${esc(key)}" novalidate>
+        <div class="field"><label>Name</label><input name="name" maxlength="200" required value="${esc(p.name)}"></div>
+        <div class="form-row">
+          <div class="field">
+            <label>Category</label>
+            <select name="category">${shopCats.map((c) => `<option value="${c.slug}" ${p.category === c.slug ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+          </div>
+          <div class="field">
+            <label>Price in € (empty = price on request)</label>
+            <input name="price" inputmode="decimal" placeholder="Price on request" value="${p.price == null ? "" : esc(Number.isInteger(p.price) ? String(p.price) : p.price.toFixed(2))}">
+          </div>
+        </div>
+        <div class="field"><label>Short description</label><textarea name="summary" rows="3" maxlength="1000">${esc(p.summary)}</textarea></div>
+        <div class="field"><label>Details (one per line)</label><textarea name="details" rows="4" placeholder="Platinum silicone&#10;Reusable with care">${esc((p.details || []).join("\n"))}</textarea></div>
+        <div class="field">
+          <label>Ideal for</label>
+          <div class="radio-cards">${AUDIENCE.map((a) => `<label><input type="checkbox" name="audience" value="${esc(a)}" ${p.audience?.includes(a) ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div>
+        </div>
+        <div class="field">
+          <label>Photos (the first one is the main photo)</label>
+          <div class="prod-photos" data-photos-for="${esc(key)}"></div>
+          <input type="file" accept="image/*" multiple hidden data-add-photos>
+        </div>
+        <label class="check"><input type="checkbox" name="published" ${p.published !== false ? "checked" : ""}> Show on the website</label>
+        <div class="req-actions">
+          <button class="btn btn-primary" type="submit">${p.id ? "Save" : "Add product"}</button>
+          ${p.id
+            ? `${p.published ? `<a class="btn" href="#/product/${esc(p.id)}">View on site</a>` : ""}
+               <button class="btn btn-danger" type="button" data-product-ui="delete">Delete product</button>`
+            : `<button class="btn" type="button" data-product-ui="cancel">Cancel</button>`}
+        </div>
+      </form>`;
+
+    const drawPhotos = (key) => {
+      const box = $(`[data-photos-for="${CSS.escape(key)}"]`, panel);
+      if (!box) return;
+      const { items } = photoState[key];
+      box.innerHTML = items.map((it, i) => `
+        <div class="prod-photo">
+          <img src="${esc(it.url)}" alt="Photo ${i + 1}">
+          ${i === 0 ? `<span class="prod-main">Main</span>` : ""}
+          <div class="prod-photo-actions">
+            ${i ? `<button type="button" data-product-ui="main" data-i="${i}">Make main</button>` : ""}
+            <button type="button" data-product-ui="remove" data-i="${i}">Remove</button>
+          </div>
+        </div>`).join("")
+        + (items.length < Backend.MAX_PRODUCT_PHOTOS ? `<button type="button" class="prod-add" data-product-ui="add">+ Add photos</button>` : "");
+    };
+
+    const drawProducts = () => {
+      if (products instanceof Error) {
+        panel.innerHTML = `<div class="tab-panel"><p class="form-error">Products are not set up yet: run supabase/products.sql in Supabase (see SETUP.md). (${esc(products.message)})</p></div>`;
+        return;
+      }
+      photoState = {};
+      const keyOf = (p) => p.id;
+      const hidden = products.filter((p) => !p.published).length;
+      panel.innerHTML = `
+        <div class="tab-panel">
+          <div class="panel-bar">
+            <p class="muted">${products.length} product${products.length === 1 ? "" : "s"}${hidden ? ` · ${hidden} hidden` : ""}</p>
+            <div class="req-actions">
+              ${showNew ? "" : `<button class="btn btn-primary" type="button" data-product-ui="new">Add product</button>`}
+              <button class="btn" type="button" id="refreshBtn">Refresh</button>
+            </div>
+          </div>
+          ${showNew ? `
+          <div class="req-card admin-req prod-new">
+            <div class="req-body" style="border-top:0">
+              <h3 class="form-title">New product</h3>
+              ${productForm({ category: shopCats[0]?.slug, price: null, published: true }, "new")}
+            </div>
+          </div>` : ""}
+          ${products.length ? `<div class="req-list">${products.map((p, i) => `
+            <details class="req-card admin-req" data-pid="${esc(p.id)}" style="--d:${Math.min(i, 8) * 0.05}s">
+              <summary class="prod-sum">
+                <span class="prod-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ""}</span>
+                <span class="prod-sum-text">
+                  <span class="req-top"><h3>${esc(p.name)}</h3>${p.published ? "" : `<span class="status status-in_progress">Hidden</span>`}</span>
+                  <span class="req-meta">${productMeta(p)}</span>
+                </span>
+              </summary>
+              <div class="req-body">${productForm(p, keyOf(p))}</div>
+            </details>`).join("")}</div>`
+          : showNew ? "" : `<p class="empty">No products yet. Click “Add product” to add the first one.</p>`}
+        </div>`;
+      if (showNew) photoState.new = { items: [], removed: [] };
+      products.forEach((p) => { photoState[keyOf(p)] = { items: p.photos.map((path, i) => ({ path, url: p.images[i] })), removed: [] }; });
+      Object.keys(photoState).forEach(drawPhotos);
+    };
+
+    // Keep the shop pages in step after a change.
+    const refreshShop = () => Backend.shopProducts().then(applyShop).catch(() => {});
+
+    async function productClick(e) {
+      const btn = e.target.closest("[data-product-ui]");
+      const action = btn.dataset.productUi;
+      if (action === "new") { showNew = true; drawProducts(); $(".prod-new input[name=name]", panel)?.focus(); return; }
+      if (action === "cancel") { showNew = false; drawProducts(); return; }
+
+      const form = btn.closest(".prod-form");
+      const key = form.dataset.key;
+      const st = photoState[key];
+
+      if (action === "add") { $("[data-add-photos]", form).click(); return; }
+      if (action === "main") { const [it] = st.items.splice(+btn.dataset.i, 1); st.items.unshift(it); drawPhotos(key); return; }
+      if (action === "remove") {
+        const [it] = st.items.splice(+btn.dataset.i, 1);
+        if (it.path) st.removed.push(it.path); else URL.revokeObjectURL(it.url);
+        drawPhotos(key);
+        return;
+      }
+      if (action === "delete") {
+        const p = products.find((x) => x.id === key);
+        if (!confirm(`Delete “${p.name}”? This also deletes its photos and cannot be undone.`)) return;
+        try {
+          await busy(btn, "Deleting…", () => Backend.deleteProduct(p));
+          products = products.filter((x) => x !== p);
+          drawProducts();
+          refreshShop();
+          toast("Product deleted.");
+        } catch (err) { toast(err.message, "error"); }
+      }
+    }
+
+    // Photos picked with "+ Add photos"
+    panel.addEventListener("change", (e) => {
+      if (!e.target.matches("[data-add-photos]")) return;
+      const form = e.target.closest(".prod-form");
+      const key = form.dataset.key;
+      const st = photoState[key];
+      const files = [...e.target.files];
+      e.target.value = "";
+      const notImage = files.find((f) => f.type && !f.type.startsWith("image/"));
+      if (notImage) { toast(`“${notImage.name}” is not an image.`, "error"); return; }
+      const big = files.find((f) => f.size > 25 * 1024 * 1024);
+      if (big) { toast(`“${big.name}” is larger than 25 MB.`, "error"); return; }
+      const room = Backend.MAX_PRODUCT_PHOTOS - st.items.length;
+      if (files.length > room) toast(`A product can have at most ${Backend.MAX_PRODUCT_PHOTOS} photos.`, "error");
+      files.slice(0, room).forEach((file) => st.items.push({ file, url: URL.createObjectURL(file) }));
+      drawPhotos(key);
+    });
+
+    const slugify = (s) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "product";
+
+    function newProductId(name) {
+      const base = slugify(name);
+      const taken = new Set(products.map((p) => p.id));
+      let id = base;
+      for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+      return id;
+    }
+
+    async function saveProduct(form) {
+      formError(form, "");
+      if (!checkRequired(form)) return;
+      const key = form.dataset.key;
+      const isNew = key === "new";
+      const st = photoState[key];
+
+      const priceRaw = form.price.value.trim().replace(/\s|€/g, "").replace(",", ".");
+      const price = priceRaw === "" ? null : Number(priceRaw);
+      if (price !== null && !(Number.isFinite(price) && price >= 0 && price < 1e8)) {
+        form.price.closest(".field").classList.add("invalid");
+        formError(form, "Please write the price as a number, e.g. 45 or 45.50 (or leave it empty).");
+        form.price.focus();
+        return;
+      }
+      form.price.closest(".field").classList.remove("invalid");
+
+      const fields = {
+        name: form.name.value.trim(),
+        category: form.category.value,
+        price: price === null ? null : Math.round(price * 100) / 100,
+        summary: form.summary.value.trim(),
+        details: form.details.value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 30),
+        audience: $$("input[name=audience]:checked", form).map((x) => x.value),
+        published: form.published.checked,
+      };
+      const id = isNew ? newProductId(fields.name) : key;
+      const uploaded = [];
+      const button = $("button[type=submit]", form);
+
+      try {
+        await busy(button, st.items.some((it) => it.file) ? "Uploading photos…" : "Saving…", async () => {
+          const photos = [];
+          for (const it of st.items) {
+            if (it.path) { photos.push(it.path); continue; }
+            const path = await Backend.uploadProductPhoto(id, it.file, photos.length + 1);
+            uploaded.push(path);
+            photos.push(path);
+          }
+          if (isNew) await Backend.insertProduct({ id, ...fields, photos });
+          else await Backend.updateProduct(id, { ...fields, photos });
+          await Backend.removeProductPhotos(st.removed).catch(() => {});
+        });
+      } catch (err) {
+        Backend.removeProductPhotos(uploaded).catch(() => {});
+        formError(form, `Could not save. ${err.message}`);
+        return;
+      }
+
+      st.items.forEach((it) => it.file && URL.revokeObjectURL(it.url));
+      if (isNew) showNew = false;
+      try { products = await Backend.allProducts(); } catch { /* keep the old list */ }
+      drawProducts();
+      if (!isNew) $(`details[data-pid="${CSS.escape(id)}"]`, panel)?.setAttribute("open", "");
+      refreshShop();
+      toast(isNew ? "Product added." : "Saved.");
+    }
+
+    const draws = [drawRequests, drawProducts, drawClients];
+    setupTabs(tabs, (i) => withData(draws[i]));
   }
 
   /* ---------- router ---------- */
@@ -1012,10 +1258,22 @@
   let navId = 0;
   let firstRender = true;
 
+  // Products come from the database when it's connected; if that fails (or
+  // before products.sql has been run) the examples in js/data.js are shown.
+  const shopLoad = Backend.enabled
+    ? Backend.shopProducts().catch((err) => { console.warn("Products not loaded, showing examples:", err.message); return null; })
+    : Promise.resolve(null);
+
+  function applyShop(rows) {
+    if (!Array.isArray(rows)) return;
+    PRODUCTS.splice(0, PRODUCTS.length, ...rows);
+    buildSideNav();
+  }
+
   async function render() {
     const id = ++navId;
     if (firstRender) {
-      await Backend.ready;
+      await Promise.all([Backend.ready, shopLoad.then(applyShop)]);
       const go = Backend.takeRedirect();
       if (go && go !== location.hash) { location.replace(go); return; }
     }
@@ -1127,16 +1385,16 @@
             : `<a class="side-link" data-slug="${c.slug}" href="${href}" ${delay}>${esc(c.name)}<span class="count">${right}</span></a>`}
         </div>`;
     }).join("");
-
-    $("#sideNav").addEventListener("click", (e) => {
-      const t = e.target.closest("[data-toggle]");
-      if (!t) return;
-      const item = t.closest(".side-item");
-      const open = item.classList.toggle("expanded");
-      t.setAttribute("aria-expanded", open);
-      t.querySelector(".count").textContent = open ? "−" : "+";
-    });
   }
+
+  $("#sideNav").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-toggle]");
+    if (!t) return;
+    const item = t.closest(".side-item");
+    const open = item.classList.toggle("expanded");
+    t.setAttribute("aria-expanded", open);
+    t.querySelector(".count").textContent = open ? "−" : "+";
+  });
 
   function openPanel() {
     scrim.hidden = false;

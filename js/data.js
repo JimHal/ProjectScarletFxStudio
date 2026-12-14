@@ -1,8 +1,9 @@
 /* =========================================================================
    Scarlet FX Studio — site data
    -------------------------------------------------------------------------
-   This is the ONLY file you need to edit to add categories, subcategories
-   and products. Later this will come from the backend (admin panel).
+   Categories and displays are edited here. Products are managed on the
+   admin page (#/admin → Products) and come from the database; the PRODUCTS
+   below are only shown if the database can't be reached.
 
    price: number in EUR, or null to show "Price on request"
    image: path like "images/products/my-piece.jpg" (leave "" for placeholder)
@@ -69,7 +70,7 @@ const PRODUCTS = [
     image: "",
     summary: "Lightweight ear tips, available in several lengths and skin tones.",
     details: ["Foam latex or silicone", "Reusable with care", "Several sizes"],
-    audience: ["Cosplay", "Hobby"],
+    audience: ["Cosplay", "Personal Project"],
   },
   {
     id: "scar-transfer-set",
@@ -79,7 +80,7 @@ const PRODUCTS = [
     image: "",
     summary: "Ready-to-apply transfers for scars, cuts and burns.",
     details: ["Bondo / silicone transfers", "Quick application", "Set of assorted pieces"],
-    audience: ["Production", "Hobby"],
+    audience: ["Production", "Personal Project"],
   },
   {
     id: "character-nose",
@@ -119,7 +120,7 @@ const PRODUCTS = [
     image: "",
     summary: "A set of ventilated moustaches in a range of shapes.",
     details: ["Ventilated on lace", "Reusable"],
-    audience: ["Production", "Cosplay", "Hobby"],
+    audience: ["Production", "Cosplay", "Personal Project"],
   },
   {
     id: "eyebrow-pieces",

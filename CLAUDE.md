@@ -11,11 +11,11 @@ Website for the owner's handmade **special effects makeup, prosthetics & hair ap
 Plain HTML/CSS/JS, no build step, hash-routed single page app (GitHub Pages friendly).
 - `index.html`: shell: header, side panel, search overlay, footer.
 - `css/styles.css`: all styles; colours/fonts as variables at top (`--scarlet #d3203a`, dark bg `#0f0d0d`, text `#efe9e4`; fonts Cormorant Garamond + Inter).
-- `js/data.js`: CATEGORIES, PRODUCTS (placeholders, `price: null` = "Price on request"), DISPLAYS. Real products/prices still to come from the owner.
+- `js/data.js`: CATEGORIES, DISPLAYS, and fallback PRODUCTS (examples, shown only if the database can't be reached; `price: null` = "Price on request").
 - `js/app.js`: router (`#/`, `#/products[/cat[/sub]]`, `#/product/:id`, `#/custom[/:id]`, `#/displays`, `#/profile`, `#/reset-password`, `#/admin`, `#/about`, `#/contact`), page views, transitions, side panel, search, account + admin pages.
 - `js/config.js`: Supabase Project URL + anon/publishable key. While empty the site runs as a preview (forms/sign-in only show a message, `#/admin` is 404).
-- `js/backend.js`: `Backend` object wrapping supabase-js (loaded from jsDelivr CDN): auth (PKCE; email links use `?token_hash=…&type=…` handled by `verifyOtp`), profiles, custom requests, request photos, admin queries.
-- `supabase/schema.sql`: tables `profiles` (role client/admin) and `custom_requests` (status new/in_progress/done, private `admin_note`), private storage bucket `request-photos`, RLS + column grants. `supabase/SETUP.md`: owner's step-by-step setup (SMTP via Gmail app password, email templates, make admin).
+- `js/backend.js`: `Backend` object wrapping supabase-js (loaded from jsDelivr CDN): auth (PKCE; email links use `?token_hash=…&type=…` handled by `verifyOtp`), profiles, custom requests, request photos, admin queries, products (shop + admin; photos shrunk in the browser to max 1800px WebP/JPEG before upload).
+- `supabase/schema.sql`: tables `profiles` (role client/admin) and `custom_requests` (status new/in_progress/done, private `admin_note`), private storage bucket `request-photos`, RLS + column grants. `supabase/products.sql`: table `products` (text slug id, category, price null = on request, summary, details[], audience[], photos[] with first = main, published) + public bucket `product-photos` (admin-only writes), seeded with the 8 example products. `supabase/SETUP.md`: owner's step-by-step setup (SMTP via Gmail app password, email templates, make admin).
 - `images/scarlet-wordmark.png`: hand-drawn "Scarlet" lettering (off-white, transparent), used in header and footer logo next to red italic "FX" and "STUDIO".
 - `images/logo-figure.webp`: owner's coloured illustration (no text), cut out on transparent bg, used in the home hero with a CSS `drop-shadow` scarlet glow.
 - `images/logo-full.png`: owner's original black-and-white full logo (not used yet).
@@ -33,7 +33,7 @@ Plain HTML/CSS/JS, no build step, hash-routed single page app (GitHub Pages frie
 
 ## Not done yet
 - Real products, prices and photos; product subcategories.
-- Backend: accounts, client dashboard, custom-order form and admin inbox are **live** since 2026-12-12. Supabase project "ScarletFx Project" (own organization ScarletFxStudio, separate from the owner's OMproject), schema applied, Gmail SMTP + email templates set, scarletfxstudio@gmail.com is admin. Still to build: admin product/price/photo management (next), checkout.
+- Backend: accounts, client dashboard, custom-order form and admin inbox are **live** since 2026-12-12. Supabase project "ScarletFx Project" (own organization ScarletFxStudio, separate from the owner's OMproject), schema applied, Gmail SMTP + email templates set, scarletfxstudio@gmail.com is admin. Admin **Products** tab (add/edit/hide/delete, prices, multiple photos) built 2026-12-14; the shop loads published products from the database at start-up (falls back to data.js examples on error). Owner must run `supabase/products.sql` (SETUP.md step 10). Still to build: checkout.
 - New-request email to the owner: **live since 2026-12-14** (`supabase/functions/notify-new-request/index.ts` Edge Function sending via Gmail SMTP 465 with nodemailer; `supabase/notify.sql` trigger using pg_net + vault secret `notify_secret`, header `x-notify-secret`, plus the public `apikey` header which Supabase requires even with Verify JWT off). The function uses its own Gmail app password, separate from the one in Auth SMTP settings (don't delete either). Wrong secret → 403; Supabase's example code answers "Hello …". Never commit the secret.
 - About page text is a placeholder for the owner's story.
 - Meta description in `index.html` still uses older wording.
