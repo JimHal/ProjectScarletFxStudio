@@ -34,7 +34,7 @@ Plain HTML/CSS/JS, no build step, hash-routed single page app (GitHub Pages frie
 ## Not done yet
 - Real products, prices and photos; product subcategories.
 - Backend: accounts, client dashboard, custom-order form and admin inbox are **live** since 2026-12-12. Supabase project "ScarletFx Project" (own organization ScarletFxStudio, separate from the owner's OMproject), schema applied, Gmail SMTP + email templates set, scarletfxstudio@gmail.com is admin. Still to build: admin product/price/photo management (next), checkout.
-- New-request email to the owner: code written (`supabase/functions/notify-new-request/index.ts` Edge Function sending via Gmail SMTP 465 with nodemailer; `supabase/notify.sql` trigger using pg_net + vault secret `notify_secret`, header `x-notify-secret`). **Owner has not deployed it yet** (SETUP.md step 9: secrets `GMAIL_APP_PASSWORD` + `NOTIFY_SECRET`, deploy function with Verify JWT off, vault secret, run notify.sql). After that, test with a custom request; if no email, check the function's Logs. Never commit the secret.
+- New-request email to the owner: **live since 2026-12-14** (`supabase/functions/notify-new-request/index.ts` Edge Function sending via Gmail SMTP 465 with nodemailer; `supabase/notify.sql` trigger using pg_net + vault secret `notify_secret`, header `x-notify-secret`, plus the public `apikey` header which Supabase requires even with Verify JWT off). The function uses its own Gmail app password, separate from the one in Auth SMTP settings (don't delete either). Wrong secret → 403; Supabase's example code answers "Hello …". Never commit the secret.
 - About page text is a placeholder for the owner's story.
 - Meta description in `index.html` still uses older wording.
 

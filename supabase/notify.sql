@@ -25,7 +25,11 @@ begin
   perform net.http_post(
     url := 'https://iykgswphcrbnthbmbvwr.supabase.co/functions/v1/notify-new-request',
     body := jsonb_build_object('record', to_jsonb(new)),
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-notify-secret', secret),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      -- public key (same as js/config.js); Supabase asks for it on every call
+      'apikey', 'sb_publishable_xyJ2SNnv9czh8lf504SMuw_MU0lbGb8',
+      'x-notify-secret', secret),
     timeout_milliseconds := 15000
   );
   return new;

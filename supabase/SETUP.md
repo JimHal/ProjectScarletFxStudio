@@ -76,7 +76,8 @@ Keep **Confirm email** turned on.
 1. **Edge Functions → Secrets**: add `GMAIL_APP_PASSWORD` (the Google app password) and
    `NOTIFY_SECRET` (a long random text; keep it private).
 2. **Edge Functions → Deploy a new function → Via Editor**. Name: `notify-new-request`.
-   Paste `supabase/functions/notify-new-request/index.ts` and click **Deploy**.
+   Delete all the example code in the editor, paste `supabase/functions/notify-new-request/index.ts`
+   and click **Deploy**. (If a test call answers "Hello …", the example code is still deployed.)
    Then open the function → **Details** and turn **Verify JWT** OFF → Save.
 3. **SQL Editor**: store the same secret once:
    `select vault.create_secret('<the NOTIFY_SECRET text>', 'notify_secret');`
