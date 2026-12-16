@@ -784,3 +784,77 @@ figure { margin: 0; }
   .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
+
+/* =========================================================================
+   Opening intro (js/intro.js): three wolf-claw tears rip through the logo on
+   scroll (the page shows through), then the screen breaks apart along them.
+   Home page only, every time the site is opened, and again (in reverse, desktop only) when
+   scrolling up past the top of the home page. Never with reduced motion.
+   ========================================================================= */
+html.intro-on, html.intro-on body { overflow: hidden; }
+
+.intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; touch-action: none; }
+.intro.is-leaving { opacity: 0; transition: opacity 0.45s var(--ease); }
+.intro.is-back .intro-scene, .intro.is-back .intro-skip, .intro.is-back .intro-cue { animation: none; }
+
+.intro-pieces, .intro-piece { position: absolute; inset: 0; }
+.intro-piece { will-change: transform, opacity; transform-origin: 50% 50%; }
+
+.intro-scene {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 50%, #1a1414 0%, var(--bg) 65%);
+  user-select: none;
+  animation: intro-in 1.4s var(--ease-out) both;
+}
+.intro-logo { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.intro-logo-main {
+  display: flex; align-items: center;
+  font-family: var(--font-display); font-weight: 500; letter-spacing: 0.04em;
+  font-size: clamp(54px, 12vw, 150px);
+}
+.intro-logo-main img { height: 1.2em; width: auto; }
+.intro-logo-main em { font-style: italic; color: var(--scarlet); margin-left: 0.08em; }
+.intro-logo-sub {
+  font-size: clamp(13px, 1.9vw, 24px); letter-spacing: 0.6em; padding-left: 0.6em;
+  text-transform: uppercase; color: var(--muted); margin-top: 0.6em;
+}
+
+/* Shadow just inside each gash, so the tears read as holes with depth */
+.intro-shade {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  fill: none; stroke: rgba(0, 0, 0, 0.9); stroke-linejoin: round;
+  filter: blur(5px);
+}
+/* Torn rim along the gashes: only a soft scarlet glow, no hard line */
+.intro-edges {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  fill: none; stroke: var(--scarlet); stroke-width: 18; stroke-linejoin: round;
+  filter: blur(10px) drop-shadow(0 0 26px rgba(211, 32, 58, 0.8));
+}
+
+.intro-skip, .intro-cue {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 11px; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--text);
+  transition: color 0.3s var(--ease);
+  animation: intro-ui-in 0.8s var(--ease-out) 0.9s backwards; /* backwards: lets the script fade them later */
+}
+.intro-skip {
+  left: auto; right: var(--pad); transform: none;
+  top: calc(env(safe-area-inset-top) + 24px);
+  color: var(--muted); padding: 8px 0;
+}
+.intro-cue {
+  bottom: calc(env(safe-area-inset-bottom) + clamp(24px, 5vh, 48px));
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 12px;
+}
+.intro-cue-arrow { font-size: 16px; color: var(--scarlet); animation: intro-bob 1.8s ease-in-out infinite; }
+.intro-skip:hover, .intro-skip:focus-visible, .intro-cue:hover { color: var(--scarlet); }
+.intro-skip:focus-visible, .intro-cue:focus-visible { outline: 1px solid var(--scarlet); outline-offset: 4px; }
+
+@keyframes intro-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes intro-ui-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intro-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
